@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Pro • Painel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Parse SDK (Back4App) -->
+    <script src="https://npmcdn.com/parse/dist/parse.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Custom minor tweaks */
+        .glass-card { background: rgba(255,255,255,0.06); backdrop-filter: blur(6px); }
+        .btn-lg { padding: 0.75rem 1.1rem; font-size: 1rem; }
+        .safe-hide { display:none !important; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-base-100 to-base-200 min-h-screen text-base-content">
+    <!-- NAVBAR -->
+    <header class="w-full">
+        <nav class="w-full navbar glass-card px-4 md:px-8 py-3 shadow-lg">
+            <div class="flex-1">
+                <a class="btn btn-ghost normal-case text-xl md:text-2xl font-bold bg-gradient-to-r from-primary to-secondary text-white">Finanças Pro</a>
+            </div>
+            <div class="flex-none gap-2">
+                <div class="hidden md:flex items-center space-x-2 mr-2">
+                    <button id="themeToggle" class="btn btn-ghost btn-sm" title="Alternar tema"><i class="fa-solid fa-sun text-warning"></i></button>
+                </div>
+                <div class="dropdown dropdown-end">
+                    <label tabindex="0" class="btn btn-ghost btn-circle avatar">
+                        <div class="w-9 rounded-full bg-gradient-to-r from-accent to-primary flex items-center justify-center text-white" id="navAvatar">PH</div>
+                    </label>
+                    <ul tabindex="0" class="mt-3 p-2 shadow menu menu-compact dropdown-content bg-base-200 rounded-box w-52">
+                        <li><a id="nav-profile" class="nav-link">Perfil</a></li>
+                        <li><a id="nav-settings" class="nav-link">Configurações</a></li>
+                        <li><a id="logoutBtn" class="nav-link text-error">Sair</a></li>
+                    </ul>
+                </div>
+                <div class="ml-2 md:ml-4">
+                    <button class="btn btn-primary btn-sm md:btn-md" id="openLoginBtn">Login</button>
+                </div>
+            </div>
+        </nav>
+
+        <nav class="w-full bg-transparent px-4 md:px-8 py-2 sticky top-0 z-40">
+            <ul class="menu menu-horizontal bg-transparent rounded-box text-sm overflow-x-auto">
+                <!-- Navbar items will use JS to swap content -->
+                <li><a class="nav-item text-primary" data-page="dashboard"><i class="fa-solid fa-gauge-high mr-2"></i>Dashboard</a></li>
+                <li><a class="nav-item" data-page="transactions"><i class="fa-solid fa-wallet mr-2"></i>Transações</a></li>
+                <li><a class="nav-item" data-page="investments"><i class="fa-solid fa-chart-line mr-2"></i>Investimentos</a></li>
+                <li><a class="nav-item" data-page="goals"><i class="fa-solid fa-bullseye mr-2"></i>Metas</a></li>
+                <li><a class="nav-item" data-page="alerts"><i class="fa-solid fa-bell mr-2"></i>Alertas</a></li>
+                <li><a class="nav-item text-secondary" data-page="reports"><i class="fa-solid fa-file-export mr-2"></i>Relatórios (PRO)</a></li>
+                <li><a class="nav-item" data-page="contact"><i class="fa-solid fa-headset mr-2"></i>Contato</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- HERO -->
+    <section id="hero" class="px-4 md:px-8 pt-6 pb-8">
+        <div class="rounded-xl overflow-hidden shadow-2xl bg-gradient-to-r from-primary to-secondary text-white p-6 md:p-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                <div>
+                    <h1 class="text-4xl md:text-6xl font-bold leading-tight drop-shadow-lg">Controle total das suas finanças</h1>
+                    <p class="mt-4 text-base md:text-lg max-w-xl">Painel Pro com categorização automática, gráficos avançados, metas com progresso e alertas personalizados. Exportações e recursos premium disponíveis apenas para assinantes Pro.</p>
+                    <div class="mt-6 flex gap-3 flex-wrap">
+                        <button id="ctaOpenDashboard" class="btn btn-primary btn-lg transform transition-all hover:scale-105"><i class="fa-solid fa-chart-pie mr-2"></i>Acessar Painel</button>
+                        <a href="mailto:pedrohenri.craftmourazx@gmail.com" class="btn btn-secondary btn-lg transform transition-all hover:scale-105"><i class="fa-solid fa-envelope mr-2"></i>Suporte</a>
+                        <a href="https://wa.me/5522992685896" target="_blank" class="btn btn-accent btn-lg transform transition-all hover:scale-105"><i class="fa-brands fa-whatsapp mr-2"></i>WhatsApp</a>
+                    </div>
+                </div>
+                <div class="flex items-center justify-center">
+                    <div class="mockup-phone bg-base-200 shadow-xl transform transition-all hover:scale-105">
+                        <div class="camera"></div>
+                        <div class="display">
+                            <div class="artboard artboard-demo phone-1 p-4" style="width:220px">
+                                <div class="text-center">
+                                    <div class="text-sm text-neutral">Resumo Pro</div>
+                                    <div class="mt-2 font-bold text-xl">Saldo: <span id="heroBalance" class="text-success">R$0,00</span></div>
+                                    <div class="mt-3 stats stats-vertical lg:stats-horizontal shadow-none">
+                                        <div class="stat">
+                                            <div class="stat-figure text-secondary"><i class="fa-solid fa-wallet"></i></div>
+                                            <div class="stat-title">Receitas</div>
+                                            <div id="heroIncome" class="stat-value">R$0</div>
+                                        </div>
+                                        <div class="stat">
+                                            <div class="stat-figure text-error"><i class="fa-solid fa-credit-card"></i></div>
+                                            <div class="stat-title">Despesas</div>
+                                            <div id="heroExpenses" class="stat-value">R$0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div><!-- mockup -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <main class="px-4 md:px-8 mb-12">
+        <div id="appContent" class="grid grid-cols-1 gap-6">
+            <!-- DEFAULT CONTENT: will be replaced by JS after login when using navbar items -->
+            <section id="welcomeSection" class="rounded-xl p-6 bg-base-100 shadow-lg glass-card transition-all transform hover:scale-101">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl md:text-4xl font-bold text-primary">Plano Pro • R$5,00 / mês</h2>
+                        <p class="mt-2 text-sm md:text-base text-neutral">Recursos exclusivos: Exportações, Gráficos financeiros avançados, Alertas personalizados, Suporte direto e mais.</p>
+                        <div class="mt-4 flex gap-3">
+                            <button id="openReportsBtn" class="btn btn-outline btn-primary transform transition-all hover:scale-105"><i class="fa-solid fa-file-export mr-2"></i>Exportar Relatórios</button>
+                            <a class="btn btn-success" href="mailto:pedrohenri.craftmourazx@gmail.com"><i class="fa-solid fa-paper-plane mr-2"></i>Fale com suporte</a>
+                        </div>
+                    </div>
+                    <div class="flex gap-3 items-center">
+                        <div class="text-center px-4 py-3 rounded-lg bg-gradient-to-r from-accent to-primary text-white shadow-lg">
+                            <div class="text-xs">Plano</div>
+                            <div class="font-bold text-lg">PRO</div>
+                            <div class="text-xs">R$5,00 / mês</div>
+                        </div>
+                        <div class="stats stats-vertical md:stats-horizontal shadow-none">
+                            <div class="stat">
+                                <div class="stat-figure text-secondary"><i class="fa-solid fa-user-check"></i></div>
+                                <div class="stat-title">Acesso</div>
+                                <div id="statAccess" class="stat-value">Pro</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-figure text-warning"><i class="fa-solid fa-shield-halved"></i></div>
+                                <div class="stat-title">Segurança</div>
+                                <div class="stat-value">Back4App</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FEATURES -->
+            <section id="features" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="card p-6 bg-base-100 shadow-xl transform transition-all hover:scale-105">
+                    <div class="flex items-start gap-4">
+                        <div class="text-4xl text-primary"><i class="fa-solid fa-magnifying-glass-dollar"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Categorização Automática</h3>
+                            <p class="text-sm text-neutral mt-1">Classifica gastos automaticamente por categorias e flags de revisão.</p>
+                            <div class="mt-3 badge badge-accent">Auto</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-6 bg-base-100 shadow-xl transform transition-all hover:scale-105">
+                    <div class="flex items-start gap-4">
+                        <div class="text-4xl text-secondary"><i class="fa-solid fa-chart-line-up"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Gráficos Dinâmicos</h3>
+                            <p class="text-sm text-neutral mt-1">Overview detalhado com linha do tempo, pizza por categoria e barras de investimento.</p>
+                            <div class="mt-3 badge badge-secondary">Visual</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-6 bg-base-100 shadow-xl transform transition-all hover:scale-105">
+                    <div class="flex items-start gap-4">
+                        <div class="text-4xl text-accent"><i class="fa-solid fa-file-arrow-down"></i></div>
+                        <div>
+                            <h3 class="font-bold text-lg">Exportações Avançadas</h3>
+                            <p class="text-sm text-neutral mt-1">PDF/CSV com gráficos embutidos — exclusivo Pro.</p>
+                            <div class="mt-3 badge badge-success">Export</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STATS & QUICK CHARTS -->
+            <section id="quickStats" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="card p-4 bg-base-100 shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-semibold text-lg">Resumo Mensal</h4>
+                            <p class="text-sm text-neutral">Receitas vs Despesas</p>
+                        </div>
+                        <div class="badge badge-primary">Pro</div>
+                    </div>
+                    <div class="mt-4">
+                        <canvas id="lineChart" height="180"></canvas>
+                    </div>
+                </div>
+
+                <div class="card p-4 bg-base-100 shadow-lg">
+                    <h4 class="font-semibold text-lg">Distribuição por Categoria</h4>
+                    <p class="text-sm text-neutral">Onde seu dinheiro está indo</p>
+                    <div class="mt-4">
+                        <canvas id="pieChart" height="180"></canvas>
+                    </div>
+                </div>
+
+                <div class="card p-4 bg-base-100 shadow-lg">
+                    <h4 class="font-semibold text-lg">Investimentos</h4>
+                    <p class="text-sm text-neutral">Rendimento e alocação</p>
+                    <div class="mt-4">
+                        <canvas id="barChart" height="180"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TRANSACTIONS TABLE (dynamic) -->
+            <section id="transactionsSection" class="rounded-xl p-6 bg-base-100 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg md:text-xl font-bold">Últimas Transações</h3>
+                    <div class="flex gap-2">
+                        <button id="refreshBtn" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrows-rotate"></i></button>
+                        <button id="downloadCsvBtn" class="btn btn-outline btn-primary btn-sm"><i class="fa-solid fa-file-csv mr-2"></i>Exportar CSV</button>
+                    </div>
+                </div>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="table w-full">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Tipo</th>
+                                <th class="text-right">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTableBody">
+                            <tr><td colspan="5" class="text-center text-sm text-neutral">Faça login para carregar dados.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- GOALS -->
+            <section id="goalsSection" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="card p-6 bg-base-100 shadow-lg">
+                    <h4 class="font-bold">Metas Financeiras</h4>
+                    <p class="text-sm text-neutral">Acompanhe progresso e previsão de conclusão</p>
+                    <div class="mt-4 space-y-4" id="goalsList">
+                        <div class="p-3 rounded-lg bg-base-200">
+                            <div class="flex justify-between">
+                                <div>
+                                    <div class="font-semibold">Fundo de Emergência</div>
+                                    <div class="text-xs text-neutral">Meta: R$5.000</div>
+                                </div>
+                                <div class="text-sm font-bold text-success">40%</div>
+                            </div>
+                            <progress class="progress progress-primary w-full mt-3" value="40" max="100"></progress>
+                        </div>
+                        <!-- dynamic goals -->
+                    </div>
+                </div>
+
+                <div class="card p-6 bg-base-100 shadow-lg">
+                    <h4 class="font-bold">Alertas e Limites</h4>
+                    <p class="text-sm text-neutral">Configurações de alertas personalizados</p>
+                    <div class="mt-4" id="alertsList">
+                        <div class="alert alert-warning shadow-lg">
+                            <div>
+                                <i class="fa-solid fa-bell"></i>
+                                <span>Você definiu limite de gastos em Alimentação: R$500 / mês</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button id="openAlertModal" class="btn btn-outline btn-secondary btn-sm"><i class="fa-solid fa-plus mr-2"></i>Novo Alerta</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- REPORTS ACTIONS -->
+            <section id="reportsSection" class="rounded-xl p-6 bg-base-100 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg md:text-xl font-bold">Relatórios Visuais (Exclusivo PRO)</h3>
+                    <div class="flex gap-2">
+                        <button id="exportPdfBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-file-pdf mr-2"></i>Gerar PDF</button>
+                        <button id="exportChartsPngBtn" class="btn btn-accent btn-sm"><i class="fa-solid fa-image mr-2"></i>Baixar Gráficos</button>
+                    </div>
+                </div>
+                <div class="mt-4 text-sm text-neutral">A exportação inclui gráficos com dados atuais e sumário financeiro.</div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer p-10 bg-base-200 text-base-content">
+        <div>
+            <span class="footer-title">Finanças Pro</span>
+            <a class="link link-hover">Sobre</a>
+            <a class="link link-hover">Termos</a>
+            <a class="link link-hover">Privacidade</a>
+        </div>
+        <div>
+            <span class="footer-title">Recursos</span>
+            <a class="link link-hover">Exportações PDF/CSV</a>
+            <a class="link link-hover">Gráficos</a>
+            <a class="link link-hover">Alertas</a>
+        </div>
+        <div>
+            <span class="footer-title">Contato</span>
+            <a href="mailto:pedrohenri.craftmourazx@gmail.com" class="link link-hover">Email</a>
+            <a href="https://wa.me/5522992685896" target="_blank" class="link link-hover">WhatsApp</a>
+            <a class="link link-hover">Suporte 24/7</a>
+        </div>
+        <div>
+            <span class="footer-title">Social</span>
+            <div class="flex gap-3">
+                <a class="btn btn-ghost btn-circle" href="#" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
+                <a class="btn btn-ghost btn-circle" href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+                <a class="btn btn-ghost btn-circle" href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+            </div>
+            <p class="mt-4 text-xs">© <span id="footerYear"></span> Finanças Pro. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- LOGIN MODAL -->
+    <div id="loginModal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg">Login (Apenas usuários existentes)</h3>
+            <p class="py-2 text-sm text-neutral">Entre com seu usuário e senha para acessar recursos Pro.</p>
+            <div class="form-control">
+                <label class="label"><span class="label-text">Usuário</span></label>
+                <input type="text" id="loginUser" placeholder="usuario" class="input input-bordered input-primary w-full" />
+            </div>
+            <div class="form-control mt-3">
+                <label class="label"><span class="label-text">Senha</span></label>
+                <input type="password" id="loginPass" placeholder="senha" class="input input-bordered input-primary w-full" />
+            </div>
+            <div class="modal-action">
+                <button class="btn" id="closeLoginBtn">Cancelar</button>
+                <button class="btn btn-primary" id="submitLoginBtn">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALERT MODAL -->
+    <div id="alertModal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg">Criar Alerta</h3>
+            <p class="py-2 text-sm text-neutral">Receba notificações ao ultrapassar limites.</p>
+            <div class="form-control">
+                <label class="label"><span class="label-text">Categoria</span></label>
+                <input id="alertCategory" class="input input-bordered input-primary w-full" placeholder="Ex: Alimentação" />
+            </div>
+            <div class="form-control mt-3">
+                <label class="label"><span class="label-text">Limite (R$)</span></label>
+                <input id="alertLimit" type="number" class="input input-bordered input-primary w-full" placeholder="500" />
+            </div>
+            <div class="modal-action">
+                <button class="btn" id="closeAlertModal">Cancelar</button>
+                <button class="btn btn-secondary" id="createAlertBtn">Criar Alerta</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initial UI bindings and utilities
+        document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+        // Parse (Back4App) initialization
+        const PARSE_APP_ID = "XWQC6ky8JpIQtwAgObH7QFQEQtacongTmgLBJO5K";
+        const PARSE_JS_KEY = "hZ2hD10ugjTT91fKDwEUf5BOcbmPhX0rzkMiMAQ6";
+        Parse.initialize(PARSE_APP_ID, PARSE_JS_KEY);
+        Parse.serverURL = 'https://parseapi.back4app.com/';
+
+        // Global state
+        let currentUser = null;
+        let charts = { line: null, pie: null, bar: null };
+        let transactions = [];
+        let investments = [];
+        let goals = [];
+        let alerts = [];
+
+        // Theme toggle
+        const themeToggle = document.getElementById('themeToggle');
+        themeToggle.addEventListener('click', () => {
+            const html = document.documentElement;
+            const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            themeToggle.innerHTML = next === 'dark' ? '<i class="fa-solid fa-moon text-info"></i>' : '<i class="fa-solid fa-sun text-warning"></i>';
+        });
+
+        // Modal helpers
+        const loginModal = document.getElementById('loginModal');
+        const alertModal = document.getElementById('alertModal');
+        document.getElementById('openLoginBtn').addEventListener('click', () => loginModal.classList.add('modal-open'));
+        document.getElementById('closeLoginBtn').addEventListener('click', () => loginModal.classList.remove('modal-open'));
+        document.getElementById('openAlertModal').addEventListener('click', () => {
+            if (!currentUser) return alert('Faça login para criar alertas.');
+            alertModal.classList.add('modal-open');
+        });
+        document.getElementById('closeAlertModal').addEventListener('click', () => alertModal.classList.remove('modal-open'));
+
+        // Login flow
+        document.getElementById('submitLoginBtn').addEventListener('click', async () => {
+            const username = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPass').value;
+            if (!username || !password) return alert('Preencha usuário e senha.');
+            try {
+                const user = await Parse.User.logIn(username, password);
+                currentUser = user;
+                afterLogin();
+                loginModal.classList.remove('modal-open');
+            } catch (err) {
+                alert('Erro ao logar: ' + (err.message || err));
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await Parse.User.logOut();
+            currentUser = null;
+            resetUIAfterLogout();
+            alert('Você saiu da sessão.');
+        });
+
+        function resetUIAfterLogout() {
+            document.getElementById('navAvatar').textContent = 'PH';
+            document.getElementById('heroBalance').textContent = 'R$0,00';
+            document.getElementById('heroIncome').textContent = 'R$0';
+            document.getElementById('heroExpenses').textContent = 'R$0';
+            document.getElementById('transactionsTableBody').innerHTML = '<tr><td colspan="5" class="text-center text-sm text-neutral">Faça login para carregar dados.</td></tr>';
+            // Reset charts
+            if (charts.line) charts.line.destroy();
+            if (charts.pie) charts.pie.destroy();
+            if (charts.bar) charts.bar.destroy();
+        }
+
+        async function afterLogin() {
+            if (!currentUser) return;
+            // Ensure plan is PRO
+            const plan = currentUser.get('plan') || 'pro'; // default to pro for compatibility
+            if (plan.toLowerCase() !== 'pro') {
+                alert('Acesso restrito: apenas assinantes PRO podem usar este painel. Contate o suporte.');
+                Parse.User.logOut();
+                currentUser = null;
+                return;
+            }
+
+            // Update avatar and header
+            const name = currentUser.get('name') || currentUser.get('username') || 'Usuário';
+            document.getElementById('navAvatar').textContent = (name.split(' ').map(n=>n[0]).slice(0,2).join('') || 'PH').toUpperCase();
+            document.getElementById('statAccess').textContent = 'Pro';
+            // Load finance data
+            await loadUserFinancialData();
+            renderAll();
+        }
+
+        // Load transactions/investments/goals/alerts from Back4App (Parse classes)
+        async function loadUserFinancialData() {
+            if (!currentUser) return;
+            // Transactions
+            try {
+                const Transactions = Parse.Object.extend('Transactions');
+                const q = new Parse.Query(Transactions);
+                q.equalTo('user', currentUser);
+                q.descending('date');
+                q.limit(1000);
+                const results = await q.find();
+                transactions = results.map(t => ({
+                    id: t.id,
+                    date: t.get('date') ? new Date(t.get('date')) : new Date(),
+                    description: t.get('description') || 'Sem descrição',
+                    category: t.get('category') || 'Outros',
+                    type: t.get('type') || 'expense', // 'income' or 'expense'
+                    amount: Number(t.get('amount') || 0)
+                }));
+            } catch (err) {
+                console.warn('Erro ao buscar Transactions:', err);
+                transactions = [];
+            }
+
+            // Investments
+            try {
+                const Investments = Parse.Object.extend('Investments');
+                const q2 = new Parse.Query(Investments);
+                q2.equalTo('user', currentUser);
+                q2.limit(200);
+                const results = await q2.find();
+                investments = results.map(i => ({
+                    id: i.id,
+                    name: i.get('name') || 'Invest',
+                    value: Number(i.get('value') || 0),
+                    changePct: Number(i.get('changePct') || 0)
+                }));
+            } catch (err) {
+                console.warn('Erro ao buscar Investments:', err);
+                investments = [];
+            }
+
+            // Goals
+            try {
+                const Goals = Parse.Object.extend('Goals');
+                const q3 = new Parse.Query(Goals);
+                q3.equalTo('user', currentUser);
+                q3.limit(50);
+                const results = await q3.find();
+                goals = results.map(g => ({
+                    id: g.id,
+                    title: g.get('title') || 'Meta',
+                    target: Number(g.get('target') || 0),
+                    current: Number(g.get('current') || 0)
+                }));
+            } catch (err) {
+                console.warn('Erro ao buscar Goals:', err);
+                goals = [];
+            }
+
+            // Alerts
+            try {
+                const Alerts = Parse.Object.extend('Alerts');
+                const q4 = new Parse.Query(Alerts);
+                q4.equalTo('user', currentUser);
+                q4.limit(50);
+                const results = await q4.find();
+                alerts = results.map(a => ({
+                    id: a.id,
+                    category: a.get('category') || 'Geral',
+                    limit: Number(a.get('limit') || 0)
+                }));
+            } catch (err) {
+                console.warn('Erro ao buscar Alerts:', err);
+                alerts = [];
+            }
+
+            // Summary on user object (if available)
+            const balance = Number(currentUser.get('balance') || 0);
+            const income = Number(currentUser.get('income') || transactions.filter(t=>t.type==='income').reduce((s,v)=>s+v.amount,0));
+            const expenses = Number(currentUser.get('expenses') || transactions.filter(t=>t.type==='expense').reduce((s,v)=>s+v.amount,0));
+
+            document.getElementById('heroBalance').textContent = formatCurrency(balance);
+            document.getElementById('heroIncome').textContent = formatCurrency(income);
+            document.getElementById('heroExpenses').textContent = formatCurrency(expenses);
+
+            // Fill transactions table
+            renderTransactionsTable();
+            // Fill goals and alerts
+            renderGoals();
+            renderAlerts();
+        }
+
+        // Rendering helpers
+        function renderTransactionsTable() {
+            const tbody = document.getElementById('transactionsTableBody');
+            if (!transactions.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-sm text-neutral">Sem transações registradas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = transactions.map(t => `
+                <tr class="hover:scale-101 transform transition-all">
+                    <td>${t.date.toLocaleDateString()}</td>
+                    <td>${t.description}</td>
+                    <td>${t.category}</td>
+                    <td>${t.type === 'income' ? '<span class="badge badge-success">Receita</span>' : '<span class="badge badge-error">Despesa</span>'}</td>
+                    <td class="text-right ${t.type === 'income' ? 'text-success' : 'text-error'}">${formatCurrency(t.amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderGoals() {
+            const container = document.getElementById('goalsList');
+            if (!goals.length) {
+                container.innerHTML = '<div class="text-sm text-neutral">Nenhuma meta encontrada. Crie metas para acompanhar progresso.</div>';
+                return;
+            }
+            container.innerHTML = goals.map(g => {
+                const pct = g.target > 0 ? Math.round((g.current / g.target) * 100) : 0;
+                return `
+                    <div class="p-3 rounded-lg bg-base-200">
+                        <div class="flex justify-between">
+                            <div>
+                                <div class="font-semibold">${escapeHtml(g.title)}</div>
+                                <div class="text-xs text-neutral">Meta: ${formatCurrency(g.target)}</div>
+                            </div>
+                            <div class="text-sm font-bold ${pct>=100 ? 'text-success' : 'text-neutral'}">${pct}%</div>
+                        </div>
+                        <progress class="progress ${pct>=100 ? 'progress-success' : 'progress-primary'} w-full mt-3" value="${Math.min(100,pct)}" max="100"></progress>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAlerts() {
+            const container = document.getElementById('alertsList');
+            if (!alerts.length) {
+                container.innerHTML = '<div class="text-sm text-neutral">Nenhum alerta configurado.</div>';
+                return;
+            }
+            container.innerHTML = alerts.map(a => `
+                <div class="alert alert-info shadow-lg">
+                    <div>
+                        <i class="fa-solid fa-bell"></i>
+                        <span>${escapeHtml(a.category)}: limite R$ ${a.limit.toFixed(2)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Chart rendering
+        function renderAll() {
+            renderLineChart();
+            renderPieChart();
+            renderBarChart();
+        }
+
+        function aggregateMonthly() {
+            // Aggregate by last 12 months
+            const labels = [];
+            const incomeData = [];
+            const expenseData = [];
+            for (let i=11;i>=0;i--) {
+                const d = new Date();
+                d.setMonth(d.getMonth() - i);
+                const key = `${d.getFullYear()}-${d.getMonth()}`;
+                labels.push(d.toLocaleString('pt-BR', { month: 'short', year: 'numeric' }));
+                const monthIncome = transactions.filter(t => t.type==='income' && t.date.getFullYear()===d.getFullYear() && t.date.getMonth()===d.getMonth()).reduce((s,v)=>s+v.amount,0);
+                const monthExpense = transactions.filter(t => t.type==='expense' && t.date.getFullYear()===d.getFullYear() && t.date.getMonth()===d.getMonth()).reduce((s,v)=>s+v.amount,0);
+                incomeData.push(monthIncome);
+                expenseData.push(monthExpense);
+            }
+            return { labels, incomeData, expenseData };
+        }
+
+        function renderLineChart() {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            const agg = aggregateMonthly();
+            if (charts.line) charts.line.destroy();
+            charts.line = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: agg.labels,
+                    datasets: [
+                        { label: 'Receitas', data: agg.incomeData, borderColor: getComputedStyle(document.documentElement).getPropertyValue('--p') || '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', tension: 0.3, fill: true },
+                        { label: 'Despesas', data: agg.expenseData, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', tension: 0.3, fill: true }
+                    ]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function renderPieChart() {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            if (charts.pie) charts.pie.destroy();
+            const grouped = {};
+            transactions.forEach(t => {
+                const k = t.category || 'Outros';
+                grouped[k] = (grouped[k] || 0) + Math.abs(t.amount);
+            });
+            const labels = Object.keys(grouped);
+            const data = labels.map(l => grouped[l]);
+            charts.pie = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{ data, backgroundColor: generateColors(labels.length) }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function renderBarChart() {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            if (charts.bar) charts.bar.destroy();
+            const labels = investments.map(i => i.name);
+            const data = investments.map(i => i.value);
+            charts.bar = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: 'Valor (R$)', data, backgroundColor: generateColors(labels.length, true) }] },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // Helper utilities
+        function formatCurrency(v) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v || 0));
+        }
+
+        function generateColors(n, solid = false) {
+            const palette = ['#06b6d4','#7c3aed','#10b981','#3b82f6','#f97316','#ef4444','#f59e0b','#06b6d4','#8b5cf6','#22c55e'];
+            return Array.from({length:n}).map((_,i)=> solid ? palette[i % palette.length] : hexToRgba(palette[i % palette.length], 0.85));
+        }
+        function hexToRgba(hex, a=0.6) {
+            const c = hex.replace('#','');
+            const r = parseInt(c.substring(0,2),16);
+            const g = parseInt(c.substring(2,4),16);
+            const b = parseInt(c.substring(4,6),16);
+            return `rgba(${r},${g},${b},${a})`;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]; });
+        }
+
+        // CSV Export (Pro only)
+        document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+            if (!currentUser) return alert('Faça login para exportar relatórios.');
+            const plan = currentUser.get('plan') || 'pro';
+            if (plan.toLowerCase() !== 'pro') return alert('Exportação disponível apenas para Pro.');
+            if (!transactions.length) return alert('Sem transações para exportar.');
+            const rows = [['Data','Descrição','Categoria','Tipo','Valor']];
+            transactions.forEach(t => rows.push([t.date.toLocaleDateString(), t.description, t.category, t.type, t.amount.toFixed(2)]));
+            const csv = rows.map(r => r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio_transacoes_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // PDF export (Pro only) - uses charts images
+        document.getElementById('exportPdfBtn').addEventListener('click', async () => {
+            if (!currentUser) return alert('Faça login para exportar relatórios.');
+            const plan = currentUser.get('plan') || 'pro';
+            if (plan.toLowerCase() !== 'pro') return alert('Exportação disponível apenas para Pro.');
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+                // Title
+                pdf.setFontSize(18);
+                pdf.text('Relatório Financeiro - Finanças Pro', 40, 40);
+                pdf.setFontSize(11);
+                pdf.text(`Usuário: ${currentUser.get('name') || currentUser.get('username')}`, 40, 60);
+                pdf.text(`Data: ${new Date().toLocaleString()}`, 40, 74);
+
+                // Add charts
+                const lineImg = charts.line ? charts.line.toBase64Image() : null;
+                const pieImg = charts.pie ? charts.pie.toBase64Image() : null;
+                const barImg = charts.bar ? charts.bar.toBase64Image() : null;
+                let y = 100;
+                if (lineImg) { pdf.addImage(lineImg, 'PNG', 40, y, 510, 200); y += 210; }
+                if (pieImg) { pdf.addImage(pieImg, 'PNG', 40, y, 240, 160); }
+                if (barImg) { pdf.addImage(barImg, 'PNG', 300, y, 250, 160); y += 170; }
+
+                // Summary table
+                pdf.setFontSize(12);
+                pdf.text('Resumo de Totais:', 40, y + 20);
+                const income = transactions.filter(t=>t.type==='income').reduce((s,v)=>s+v.amount,0);
+                const expense = transactions.filter(t=>t.type==='expense').reduce((s,v)=>s+v.amount,0);
+                pdf.text(`Receitas: ${formatCurrency(income)}`, 40, y + 40);
+                pdf.text(`Despesas: ${formatCurrency(expense)}`, 40, y + 60);
+                pdf.text(`Saldo: ${formatCurrency((currentUser.get('balance') || income - expense))}`, 40, y + 80);
+
+                pdf.save(`relatorio_financeiro_${new Date().toISOString().slice(0,10)}.pdf`);
+            } catch (err) {
+                console.error(err);
+                alert('Erro ao gerar PDF: ' + err);
+            }
+        });
+
+        // Download charts as PNG
+        document.getElementById('exportChartsPngBtn').addEventListener('click', () => {
+            if (!currentUser) return alert('Faça login para exportar relatórios.');
+            const plan = currentUser.get('plan') || 'pro';
+            if (plan.toLowerCase() !== 'pro') return alert('Exportação disponível apenas para Pro.');
+            if (charts.line) downloadBase64(charts.line.toBase64Image(), 'lineChart.png');
+            if (charts.pie) downloadBase64(charts.pie.toBase64Image(), 'pieChart.png');
+            if (charts.bar) downloadBase64(charts.bar.toBase64Image(), 'barChart.png');
+        });
+
+        function downloadBase64(dataUrl, filename) {
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = filename;
+            a.click();
+        }
+
+        // Export buttons on hero/cta
+        document.getElementById('openReportsBtn').addEventListener('click', () => {
+            // Scroll to reports
+            document.getElementById('reportsSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        document.getElementById('ctaOpenDashboard').addEventListener('click', () => {
+            document.querySelector('[data-page="dashboard"]').click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (!currentUser) {
+                loginModal.classList.add('modal-open');
+            }
+        });
+
+        // Alerts creation
+        document.getElementById('createAlertBtn').addEventListener('click', async () => {
+            const cat = document.getElementById('alertCategory').value.trim();
+            const limit = Number(document.getElementById('alertLimit').value || 0);
+            if (!cat || !limit) return alert('Preencha categoria e limite.');
+            if (!currentUser) return alert('Faça login para criar alertas.');
+
+            // Save to Back4App
+            try {
+                const Alerts = Parse.Object.extend('Alerts');
+                const a = new Alerts();
+                a.set('user', currentUser);
+                a.set('category', cat);
+                a.set('limit', limit);
+                await a.save();
+                alertModal.classList.remove('modal-open');
+                alert('Alerta criado com sucesso.');
+                // Reload alerts
+                await loadUserFinancialData();
+            } catch (err) {
+                console.error(err);
+                alert('Erro ao salvar alerta.');
+            }
+        });
+
+        // Refresh transactions
+        document.getElementById('refreshBtn').addEventListener('click', async () => {
+            if (!currentUser) return alert('Faça login para atualizar.');
+            await loadUserFinancialData();
+            renderAll();
+            alert('Dados atualizados.');
+        });
+
+        // Navbar dynamic content switching using innerHTML replacement
+        const navItems = Array.from(document.querySelectorAll('.nav-item'));
+        navItems.forEach(item => item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const page = item.getAttribute('data-page');
+            navigateToPage(page);
+            // Visual active
+            navItems.forEach(n=>n.classList.remove('text-primary','font-bold'));
+            item.classList.add('text-primary','font-bold');
+        }));
+
+        // Additional nav profile/settings links
+        document.getElementById('nav-profile').addEventListener('click', () => navigateToPage('profile'));
+        document.getElementById('nav-settings').addEventListener('click', () => navigateToPage('settings'));
+
+        function navigateToPage(page) {
+            // Replace innerHTML of appContent to show the selected page content. We'll show existing sections or swap them in.
+            const content = document.getElementById('appContent');
+            switch (page) {
+                case 'dashboard':
+                    // Scroll and highlight sections (we keep them in place)
+                    document.getElementById('hero').scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'transactions':
+                    document.getElementById('transactionsSection').scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'investments':
+                    document.getElementById('barChart').parentElement.parentElement.scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'goals':
+                    document.getElementById('goalsSection').scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'alerts':
+                    document.getElementById('goalsSection').scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'reports':
+                    document.getElementById('reportsSection').scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'contact':
+                    // Show contact modal-ish by scrolling to footer
+                    document.querySelector('footer').scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'profile':
+                    // Dynamic profile content overlay
+                    showProfile();
+                    break;
+                case 'settings':
+                    showSettings();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        // Profile view (modal-like)
+        function showProfile() {
+            if (!currentUser) return loginModal.classList.add('modal-open');
+            const name = currentUser.get('name') || currentUser.get('username');
+            const email = currentUser.get('email') || '';
+            const plan = currentUser.get('plan') || 'Pro';
+            const contentHtml = `
+                <section class="p-4 rounded-lg bg-base-100 shadow-xl">
+                    <div class="flex items-center gap-4">
+                        <div class="avatar placeholder">
+                            <div class="bg-gradient-to-r from-accent to-primary text-white rounded-full w-24 h-24 flex items-center justify-center text-2xl">${(name||'U').slice(0,2).toUpperCase()}</div>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold">${escapeHtml(name)}</h3>
+                            <div class="text-sm text-neutral">${escapeHtml(email)}</div>
+                            <div class="mt-2 badge badge-primary">Plano: ${escapeHtml(plan)}</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="card p-3 bg-base-200">
+                            <div class="text-xs text-neutral">Saldo Atual</div>
+                            <div class="font-bold text-lg mt-1">${formatCurrency(currentUser.get('balance')||0)}</div>
+                        </div>
+                        <div class="card p-3 bg-base-200">
+                            <div class="text-xs text-neutral">Próximo Pagamento</div>
+                            <div class="font-bold text-lg mt-1">R$5,00 / mês</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <button id="profileContactBtn" class="btn btn-outline btn-primary btn-sm">Contato Suporte</button>
+                        <button id="profileLogoutBtn" class="btn btn-error btn-sm">Sair</button>
+                    </div>
+                </section>
+            `;
+            // Small overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 flex items-center justify-center z-50';
+            overlay.innerHTML = `<div class="w-11/12 md:w-1/2">${contentHtml}</div>`;
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+            document.body.appendChild(overlay);
+            document.getElementById('profileContactBtn').addEventListener('click', () => {
+                window.location.href = 'mailto:pedrohenri.craftmourazx@gmail.com';
+            });
+            document.getElementById('profileLogoutBtn').addEventListener('click', async () => {
+                await Parse.User.logOut();
+                currentUser = null;
+                overlay.remove();
+                resetUIAfterLogout();
+            });
+        }
+
+        function showSettings() {
+            if (!currentUser) return loginModal.classList.add('modal-open');
+            const contentHtml = `
+                <section class="p-4 rounded-lg bg-base-100 shadow-xl">
+                    <h3 class="text-lg font-bold">Configurações</h3>
+                    <div class="mt-3">
+                        <label class="label"><span class="label-text">Notificações por Email</span></label>
+                        <label class="cursor-pointer label">
+                            <input type="checkbox" class="toggle toggle-primary" id="toggleEmailNotif" checked />
+                        </label>
+                    </div>
+                    <div class="mt-3">
+                        <label class="label"><span class="label-text">Limpar dados locais</span></label>
+                        <button id="clearLocalBtn" class="btn btn-outline btn-warning btn-sm">Limpar</button>
+                    </div>
+                </section>
+            `;
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 flex items-center justify-center z-50';
+            overlay.innerHTML = `<div class="w-11/12 md:w-1/2">${contentHtml}</div>`;
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+            document.body.appendChild(overlay);
+            document.getElementById('clearLocalBtn').addEventListener('click', () => {
+                localStorage.clear();
+                alert('Dados locais limpos.');
+            });
+        }
+
+        // Utility for CSV / JSON data exports for the PRO plan
+        document.getElementById('openReportsBtn').addEventListener('click', async () => {
+            if (!currentUser) return loginModal.classList.add('modal-open');
+            const plan = currentUser.get('plan') || 'pro';
+            if (plan.toLowerCase() !== 'pro') return alert('Recursos de relatório apenas para assinantes PRO.');
+            document.getElementById('reportsSection').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Utility: CSV of transactions (alternate)
+        function exportTransactionsCSV() {
+            const rows = [['Data','Descrição','Categoria','Tipo','Valor']];
+            transactions.forEach(t => rows.push([t.date.toLocaleDateString(), t.description, t.category, t.type, t.amount.toFixed(2)]));
+            return rows.map(r => r.join(',')).join('\n');
+        }
+
+        // Helper to run on load
+        (function init() {
+            // Attach nav item click handlers for non-logged state to still change UI positions
+            // Pre-populate some UI states
+            document.querySelectorAll('.nav-link').forEach(n => n.addEventListener('click', (e)=>e.preventDefault()));
+            // If user already logged in via Parse session
+            const existingUser = Parse.User.current();
+            if (existingUser) {
+                currentUser = existingUser;
+                afterLogin();
+            }
+        })();
+    </script>
+</body>
+</html>
